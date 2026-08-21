@@ -228,28 +228,11 @@
   <div style="padding:2rem;font-family:sans-serif;color:#5c574e;text-align:center">Ładowanie portalu…</div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* ========== Dziennik nowoczesny — silnik (localStorage) ========== */
 const STORAGE_KEY = "dziennik-nowoczesny-v1";
 const CHIEF_LOGIN = "Redaktor_Naczelny";
 const CHIEF_PASS = "naczelny";
-
-/* === FIREBASE — wklej dane z konsoli Firebase (Project settings → Your apps) === */
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBICG6y_uS0duuZYRyyMD4GwshuSyJgxJI",
-  authDomain: "dziennik-nowoczesny.firebaseapp.com",
-  projectId: "dziennik-nowoczesny",
-  storageBucket: "dziennik-nowoczesny.firebasestorage.app",
-  messagingSenderId: "893959569204",
-  appId: "1:893959569204:web:84e86504d7493d1327af61",
-  measurementId: "G-57K9EN1F3Y"
-};
-let fbDb = null;
-let fbCloudReady = false;
-let fbApplyingRemote = false;
-let fbStatus = "lokalnie";
 
 const RANKS = [
   "redaktor_naczelny","vice_redaktor","admin","moderator","dziennikarz","czytelnik_premium","czytelnik"
@@ -363,9 +346,10 @@ function ensureChief(){
       createdAt:Date.now(), lastLoginAt:Date.now()
     });
   } else {
+    // zawsze aktualny hash hasła startowego (naprawa starych zapisów)
     chief.login = CHIEF_LOGIN;
+    chief.passwordHash = hash(CHIEF_PASS);
     chief.rank = "redaktor_naczelny";
-    if(!chief.passwordHash) chief.passwordHash = hash(CHIEF_PASS);
   }
 }
 function load(){
@@ -387,74 +371,7 @@ function load(){
   applyTheme();
   save();
 }
-function save(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
-  if(fbCloudReady && !fbApplyingRemote) pushCloud();
-}
-function portalCloudPayload(){
-  return {
-    articles: S.articles,
-    users: S.users,
-    clubs: S.clubs,
-    categories: S.categories,
-    settings: S.settings,
-    rankFlags: S.rankFlags,
-    updatedAt: Date.now()
-  };
-}
-function applyCloudData(data){
-  if(!data) return;
-  fbApplyingRemote = true;
-  const session = S.sessionLogin;
-  if(Array.isArray(data.articles)) S.articles = data.articles;
-  if(Array.isArray(data.users)) S.users = data.users;
-  if(Array.isArray(data.clubs)) S.clubs = data.clubs;
-  if(Array.isArray(data.categories) && data.categories.length) S.categories = data.categories;
-  if(data.settings) S.settings = {...S.settings, ...data.settings};
-  if(Array.isArray(data.rankFlags)) S.rankFlags = data.rankFlags;
-  ensureChief();
-  if(session && S.users.some(u=>u.login===session)) S.sessionLogin = session;
-  else if(session && !S.users.some(u=>u.login===session)) S.sessionLogin = null;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
-  applyTheme();
-  fbApplyingRemote = false;
-  render();
-}
-function pushCloud(){
-  if(!fbDb) return;
-  fbDb.collection("portal").doc("state").set(portalCloudPayload())
-    .then(()=>{ fbStatus = "chmura ✓"; })
-    .catch(err=>{ console.error(err); fbStatus = "błąd zapisu"; toast("Firebase: "+err.message); });
-}
-function initFirebase(){
-  if(!FIREBASE_CONFIG.projectId || !FIREBASE_CONFIG.apiKey){
-    fbStatus = "tylko to urządzenie";
-    return;
-  }
-  try{
-    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-    fbDb = firebase.firestore();
-    fbCloudReady = true;
-    fbStatus = "łączenie…";
-    fbDb.collection("portal").doc("state").onSnapshot(snap=>{
-      if(!snap.exists){
-        pushCloud();
-        fbStatus = "chmura ✓";
-        return;
-      }
-      applyCloudData(snap.data());
-      fbStatus = "chmura ✓";
-    }, err=>{
-      console.error(err);
-      fbStatus = "błąd chmury";
-      toast("Firebase: "+err.message);
-    });
-  }catch(e){
-    console.error(e);
-    fbStatus = "Firebase off";
-    toast("Firebase nie wystartował");
-  }
-}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
 function applyTheme(){ document.documentElement.classList.toggle("dark", S.settings.theme==="dark"); }
 function currentUser(){ return S.sessionLogin ? S.users.find(u=>u.login===S.sessionLogin) : null; }
 function runMaintenance(){
@@ -486,26 +403,8 @@ let authMode="login";
 let clockOpen=false;
 let editorTab="article";
 
-let navStack=[];
-function go(r, push=true){
-  if(push && route && !(route.name==="home" && r && r.name==="home")){
-    // nie dokladaj duplikatu
-    const prev=navStack[navStack.length-1];
-    const same = prev && JSON.stringify(prev)===JSON.stringify(route);
-    if(!same) navStack.push(JSON.parse(JSON.stringify(route)));
-    if(navStack.length>40) navStack.shift();
-  }
-  route=r; menuOpen=false; render(); window.scrollTo(0,0);
-}
-function goBack(){
-  if(navStack.length){
-    route=navStack.pop();
-    menuOpen=false; render(); window.scrollTo(0,0);
-  } else {
-    go({name:"home"}, false);
-  }
-}
-function goHome(){ navStack=[]; go({name:"home"}, false); }
+function go(r){ route=r; menuOpen=false; render(); window.scrollTo(0,0); }
+function goHome(){ go({name:"home"}); }
 function goCat(slug, sub){ go(sub?{name:"sub",cat:slug,sub}:{name:"cat",cat:slug}); }
 function goArt(id){ go({name:"article",id}); }
 function goPremium(){ go({name:"premium"}); }
@@ -565,7 +464,7 @@ function shell(inner){
   </nav>
   ${showBack?backBar():""}
   <main><div class="wrap">${inner}</div></main>
-  <footer>Dziennik nowoczesny · ${new Date().getFullYear()}${u&&isStaff(u.rank)?" · tryb redakcji":""} · ${esc(fbStatus)}</footer>
+  <footer>Dziennik nowoczesny · ${new Date().getFullYear()}${u&&isStaff(u.rank)?" · tryb redakcji":""}</footer>
   ${authOpen?authModal():""}
   ${clockOpen?clockModal():""}
   `;
@@ -690,16 +589,7 @@ function articlePage(id){
   return `<article class="article-view" style="background:${esc(a.bgColor||"")};color:${esc(a.textColor||"")};font-family:${font}">
     <h1 class="display">${esc(a.title)}</h1>
     ${a.subtitle?`<p class="sub">${esc(a.subtitle)}</p>`:""}
-    <div class="meta" style="flex-direction:column;align-items:stretch;gap:.25rem">
-      <div style="display:flex;justify-content:space-between;gap:1rem"><span>Autor: ${esc(a.authorLogin)}</span><span></span></div>
-      <div style="display:flex;justify-content:space-between;gap:1rem;font-size:.65rem"><span>Opublikowano: ${fmtDT(a.createdAt)}</span>
-        ${a.updatedAt && a.updatedAt!==a.createdAt?`<span>Ostatnia edycja: ${fmtDT(a.updatedAt)}</span>`:""}</div>
-    </div>
-    ${canEdit(currentUser()?.rank)?`<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem">
-      <button type="button" class="chip" data-edit-art="${a.id}">Edytuj</button>
-      <button type="button" class="chip" data-to-storage="${a.id}">Do przechowalni</button>
-      <button type="button" class="chip" style="color:var(--accent)" data-del-art="${a.id}">Usuń</button>
-    </div>`:""}
+    <div class="meta"><span>Autor: ${esc(a.authorLogin)}</span><span>${fmtDT(a.createdAt)}</span></div>
     ${img?`<img src="${img}" alt="" style="width:100%;margin:.5rem 0 1rem"/>`:""}
     <div class="body">${body}</div>
   </article>`;
@@ -731,16 +621,7 @@ function articleCard(a, featured){
       <a href="#" data-go="art" data-id="${a.id}"><h2 class="display">${esc(a.title)}</h2>
       ${a.subtitle?`<p class="sub">${esc(a.subtitle)}</p>`:""}</a>
       ${body?`<p style="font-size:.9rem;margin:.4rem 0 0">${esc(excerpt(body, featured?240:130))}</p>`:""}
-      <div class="meta" style="flex-direction:column;align-items:stretch;gap:.25rem">
-      <div style="display:flex;justify-content:space-between;gap:1rem"><span>Autor: ${esc(a.authorLogin)}</span><span></span></div>
-      <div style="display:flex;justify-content:space-between;gap:1rem;font-size:.65rem"><span>Opublikowano: ${fmtDT(a.createdAt)}</span>
-        ${a.updatedAt && a.updatedAt!==a.createdAt?`<span>Ostatnia edycja: ${fmtDT(a.updatedAt)}</span>`:""}</div>
-    </div>
-    ${canEdit(currentUser()?.rank)?`<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem">
-      <button type="button" class="chip" data-edit-art="${a.id}">Edytuj</button>
-      <button type="button" class="chip" data-to-storage="${a.id}">Do przechowalni</button>
-      <button type="button" class="chip" style="color:var(--accent)" data-del-art="${a.id}">Usuń</button>
-    </div>`:""}
+      <div class="meta"><span>Autor: ${esc(a.authorLogin)}</span><span>${fmtDT(a.createdAt)}</span></div>
     </div>
     ${img?`<a href="#" data-go="art" data-id="${a.id}"><img src="${img}" alt=""/></a>`:""}
   </article>`;
@@ -810,27 +691,14 @@ function editorBody(){
   return "";
 }
 
-let editingId=null;
 function editorArticle(){
   const assignable=S.categories.filter(c=>c.slug!=="glowna");
   const catOpts=assignable.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join("");
   const fontOpts=FONTS.map(f=>`<option value="${f.id}">${f.label}</option>`).join("");
-  const pub=S.articles.filter(a=>a.status==="published").sort((a,b)=>b.updatedAt-a.updatedAt);
-  const pubList = pub.length?`<div style="margin-top:2rem;border-top:1px solid var(--rule);padding-top:1rem">
-    <h2 class="display" style="font-size:1.2rem">Opublikowane — edycja / archiwum</h2>
-    <ul style="list-style:none;padding:0">${pub.map(a=>`<li style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;border-bottom:1px solid var(--hair);padding:.55rem 0">
-      <div><strong>${esc(a.title)}</strong><div style="font-size:.7rem;color:var(--muted)">Opublikowano ${fmtDT(a.createdAt)}${a.updatedAt!==a.createdAt?" · edycja "+fmtDT(a.updatedAt):""}</div></div>
-      <div style="display:flex;gap:.55rem;font-size:.8rem">
-        <button type="button" data-edit-art="${a.id}" style="background:none;border:0;text-decoration:underline">edytuj</button>
-        <button type="button" data-to-storage="${a.id}" style="background:none;border:0;text-decoration:underline">przechowalnia</button>
-        <button type="button" data-del-art="${a.id}" style="background:none;border:0;color:var(--accent);text-decoration:underline">usuń</button>
-      </div>
-    </li>`).join("")}</ul></div>`:`<p style="color:var(--muted);margin-top:1.5rem">Brak opublikowanych artykułów.</p>`;
   return `<div class="editor-grid">
     <div>
-      <p id="ea-mode-label" style="font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 .4rem">${editingId?"Edycja artykułu":"Nowy artykuł"}</p>
       <input id="ea-title" placeholder="Tytuł" style="font-family:var(--font-display,serif);font-size:1.4rem;margin-bottom:.5rem"/>
-      <input id="ea-subtitle" placeholder="Podtytuł" style="margin-bottom:.5rem"/>
+      <input id="ea-sub" placeholder="Podtytuł" style="margin-bottom:.5rem"/>
       <div class="block-box">
         <div style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Zdjęcie nagłówkowe</div>
         <input id="ea-img" placeholder="Link URL do zdjęcia" style="margin:.4rem 0"/>
@@ -840,15 +708,12 @@ function editorArticle(){
       <button type="button" class="chip" id="ea-add-text">+ tekst</button>
       <button type="button" class="chip" id="ea-add-h">+ rozdział</button>
       <button type="button" class="chip" id="ea-add-img">+ zdjęcie</button>
-      <button type="button" id="ea-publish" style="display:block;width:100%;margin-top:1rem;height:2.8rem;background:var(--ink);color:var(--paper);border:0;letter-spacing:.14em;text-transform:uppercase">${editingId?"Zapisz zmiany":"Opublikuj artykuł"}</button>
-      ${editingId?`<button type="button" id="ea-cancel-edit" class="chip" style="margin-top:.5rem">Anuluj edycję</button>`:""}
-      ${pubList}
+      <button type="button" id="ea-publish" style="display:block;width:100%;margin-top:1rem;height:2.8rem;background:var(--ink);color:var(--paper);border:0;letter-spacing:.14em;text-transform:uppercase">Opublikuj artykuł</button>
     </div>
     <aside style="border:1px solid var(--rule);padding:1rem">
       <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Kategoria</label>
       <select id="ea-cat" style="margin:.3rem 0 .6rem">${catOpts}</select>
-      <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Podkategoria</label>
-      <select id="ea-subcat" style="margin:.3rem 0 .6rem"><option value="">— bez podkategorii —</option></select>
+      <select id="ea-sub" style="margin-bottom:.6rem"><option value="">— bez podkategorii —</option></select>
       <label style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0"><input type="checkbox" id="ea-home"/> Dodaj na główną</label>
       <label style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0"><input type="checkbox" id="ea-feat"/> Wyróżnij w kategorii</label>
       <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Czcionka</label>
@@ -897,7 +762,7 @@ function editorRanks(){
     </section>`:`<p style="color:var(--muted)">Zmiana rang jest zarezerwowana dla Redaktora Naczelnego.</p>`}
     <h2 class="display" style="font-size:1.2rem">Konta</h2>
     <div class="table-wrap"><table class="league-table" style="min-width:560px">
-      <thead><tr><th style="text-align:left">Login</th><th>Ranga</th><th>Odznaki</th><th></th></tr></thead>
+      <thead><tr><th style="text-align:left">Login</th><th>Ranga</th><th>Odznaki</th></tr></thead>
       <tbody>${S.users.map(usr=>`<tr>
         <td style="text-align:left;font-weight:600">${esc(usr.login)}</td>
         <td><select data-set-rank="${usr.id}" ${!chief||usr.login===CHIEF_LOGIN?"disabled":""}>
@@ -909,7 +774,6 @@ function editorRanks(){
             <input name="label" placeholder="1" style="width:2.5rem"/><input name="title" placeholder="opis"/><button type="submit" class="chip">dodaj</button>
           </form>
         </td>
-        <td>${usr.login===CHIEF_LOGIN?"":`<button type="button" data-del-user="${usr.id}" style="background:none;border:0;color:var(--accent);text-decoration:underline">usuń konto</button>`}</td>
       </tr>`).join("")}</tbody>
     </table></div>`;
 }
@@ -970,6 +834,9 @@ function authModal(){
     <div class="modal" id="auth-box">
       <h2 class="display">${authMode==="login"?"Logowanie":"Rejestracja"}</h2>
       <div class="line"></div>
+      <p style="font-size:.8rem;color:var(--muted);margin:0 0 .6rem">
+        Redakcja: login <strong>Redaktor_Naczelny</strong>, hasło <strong>naczelny</strong>
+      </p>
       <form id="auth-form" action="#" method="post">
         <label>Login</label>
         <input id="auth-login" name="login" placeholder="Login" autocomplete="username" required />
@@ -1026,7 +893,7 @@ function bindShell(){
   document.getElementById("btn-menu")?.addEventListener("click",()=>{menuOpen=!menuOpen;render();});
   document.getElementById("btn-editor")?.addEventListener("click",()=>goEditor());
   document.getElementById("btn-clock")?.addEventListener("click",()=>{clockOpen=true;render();});
-  document.getElementById("btn-back")?.addEventListener("click",()=>goBack());
+  document.getElementById("btn-back")?.addEventListener("click",()=>{ if(history.length>1) history.back(); else goHome(); });
   document.getElementById("search-form")?.addEventListener("submit",e=>{
     e.preventDefault(); const q=new FormData(e.target).get("q"); goSearch(String(q||""));
   });
@@ -1113,39 +980,6 @@ function bindShell(){
 
 function bindPage(){
   if(route.name==="editor") bindEditor();
-  document.querySelectorAll("[data-edit-art]").forEach(b=>{
-    b.addEventListener("click",()=>startEditArticle(b.getAttribute("data-edit-art")));
-  });
-  document.querySelectorAll("[data-to-storage]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      if(!canEdit(currentUser()?.rank)) return;
-      const a=S.articles.find(x=>x.id===b.getAttribute("data-to-storage"));
-      if(a){ a.status="storage"; a.updatedAt=Date.now(); save(); toast("W przechowalni"); render(); }
-    });
-  });
-  document.querySelectorAll("[data-del-art]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      if(!canEdit(currentUser()?.rank)) return;
-      if(!confirm("Na pewno usunąć artykuł?")) return;
-      S.articles=S.articles.filter(x=>x.id!==b.getAttribute("data-del-art"));
-      if(editingId===b.getAttribute("data-del-art")) editingId=null;
-      save(); toast("Usunięto"); 
-      if(route.name==="article") goHome(); else render();
-    });
-  });
-  document.querySelectorAll("[data-del-user]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      const u=currentUser();
-      if(!(u && (u.rank==="redaktor_naczelny" || isStaff(u.rank)))){ toast("Brak uprawnień"); return; }
-      const id=b.getAttribute("data-del-user");
-      const target=S.users.find(x=>x.id===id);
-      if(!target || target.login===CHIEF_LOGIN){ toast("Nie można usunąć"); return; }
-      if(!confirm("Usunąć konto "+target.login+"?")) return;
-      S.users=S.users.filter(x=>x.id!==id);
-      if(S.sessionLogin===target.login) S.sessionLogin=null;
-      save(); toast("Konto usunięte"); render();
-    });
-  });
 }
 
 function bindEditor(){
@@ -1171,7 +1005,7 @@ function bindArticleForm(){
         ? `<input data-bsrc="${i}" placeholder="URL zdjęcia" value="${b.src&&!b.src.startsWith("data:")?esc(b.src):""}"/>
            <input type="file" data-bfile="${i}" accept="image/*"/>
            <input data-bcap="${i}" placeholder="Podpis" value="${esc(b.caption||"")}" style="margin-top:.3rem"/>`
-        : `<textarea data-btext="${i}" rows="${b.type==="heading"?3:14}" style="min-height:${b.type==="heading"?"4rem":"16rem"};width:100%" placeholder="${b.type==="heading"?"Śródtytuł":"Tekst artykułu"}">${esc(b.content)}</textarea>`}
+        : `<textarea data-btext="${i}" rows="4" placeholder="${b.type==="heading"?"Śródtytuł":"Tekst artykułu"}">${esc(b.content)}</textarea>`}
     </div>`).join("");
     blocksEl.querySelectorAll("[data-btext]").forEach(t=>{
       t.addEventListener("input",()=>{ eaBlocks[+t.getAttribute("data-btext")].content=t.value; });
@@ -1205,7 +1039,7 @@ function bindArticleForm(){
   document.getElementById("ea-add-img")?.addEventListener("click",()=>{ eaBlocks.push({id:uid("blk"),type:"image",src:"",caption:""}); paintBlocks(); });
 
   const catSel=document.getElementById("ea-cat");
-  const subSel=document.getElementById("ea-subcat");
+  const subSel=document.getElementById("ea-sub");
   function fillSub(){
     const cat=S.categories.find(c=>c.slug===catSel.value);
     subSel.innerHTML=`<option value="">— bez podkategorii —</option>`+(cat?.children||[]).map(s=>`<option value="${s.slug}">${esc(s.name)}</option>`).join("");
@@ -1236,9 +1070,10 @@ function bindArticleForm(){
     if(!title){ toast("Podaj tytuł"); return; }
     const imgEl=document.getElementById("ea-img");
     const headerImage=imgEl.dataset.dataurl || imgEl.value.trim();
-    const payload={
-      title,
-      subtitle:document.getElementById("ea-subtitle").value.trim(),
+    const article={
+      id:uid("art"), title,
+      subtitle:document.getElementById("ea-sub").value.trim(),
+      authorLogin:u.login, createdAt:Date.now(), updatedAt:Date.now(),
       categorySlug:catSel.value,
       subcategorySlug:subSel.value||null,
       onHome:document.getElementById("ea-home").checked,
@@ -1248,65 +1083,13 @@ function bindArticleForm(){
       textColor:document.getElementById("ea-tc").value,
       bgColor:document.getElementById("ea-bg").value,
       blocks:eaBlocks.map(b=>({...b})),
-      updatedAt:Date.now()
+      views:0
     };
-    if(editingId){
-      const i=S.articles.findIndex(a=>a.id===editingId);
-      if(i<0){ toast("Nie znaleziono artykułu"); return; }
-      S.articles[i]={...S.articles[i], ...payload};
-      save();
-      const id=editingId;
-      editingId=null;
-      eaBlocks=[{id:uid("blk"),type:"text",content:""}];
-      toast("Zapisano zmiany");
-      goArt(id);
-    } else {
-      const article={
-        id:uid("art"), ...payload,
-        authorLogin:u.login, createdAt:Date.now(), views:0
-      };
-      S.articles.unshift(article); save();
-      eaBlocks=[{id:uid("blk"),type:"text",content:""}];
-      toast("Opublikowano");
-      goArt(article.id);
-    }
-  });
-  document.getElementById("ea-cancel-edit")?.addEventListener("click",()=>{
-    editingId=null;
+    S.articles.unshift(article); save();
     eaBlocks=[{id:uid("blk"),type:"text",content:""}];
-    render();
+    toast("Opublikowano");
+    goArt(article.id);
   });
-  // preload when editing
-  if(editingId){
-    const a=S.articles.find(x=>x.id===editingId);
-    if(a){
-      document.getElementById("ea-title").value=a.title||"";
-      document.getElementById("ea-subtitle").value=a.subtitle||"";
-      const img=document.getElementById("ea-img");
-      if(a.headerImage && a.headerImage.startsWith("data:")){ img.dataset.dataurl=a.headerImage; img.value=""; }
-      else { img.value=a.headerImage||""; delete img.dataset.dataurl; }
-      catSel.value=a.categorySlug||"wiadomosci";
-      fillSub();
-      subSel.value=a.subcategorySlug||"";
-      document.getElementById("ea-home").checked=!!a.onHome;
-      document.getElementById("ea-feat").checked=!!a.featuredInCategory;
-      document.getElementById("ea-font").value=a.font||"serif";
-      document.getElementById("ea-tc").value=a.textColor||"#121212";
-      document.getElementById("ea-bg").value=a.bgColor||"#fffdf8";
-      eaBlocks=(a.blocks&&a.blocks.length)?a.blocks.map(b=>({...b})):[{id:uid("blk"),type:"text",content:""}];
-      paintBlocks();
-    }
-  }
-}
-
-function startEditArticle(id){
-  const a=S.articles.find(x=>x.id===id);
-  if(!a){ toast("Brak artykułu"); return; }
-  if(!canEdit(currentUser()?.rank)){ toast("Brak uprawnień"); return; }
-  editingId=id;
-  editorTab="article";
-  eaBlocks=(a.blocks&&a.blocks.length)?a.blocks.map(b=>({...b})):[{id:uid("blk"),type:"text",content:""}];
-  goEditor();
 }
 
 function bindLeagueEdit(){
@@ -1459,7 +1242,6 @@ function bindSettings(){
 
 /* boot */
 load();
-initFirebase();
 render();
 setInterval(()=>{
   const btn=document.getElementById("btn-clock");
