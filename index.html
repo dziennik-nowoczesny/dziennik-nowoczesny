@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dziennik nowoczesny</title>
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --ink: #121212;
+    --muted: #5c574e;
+    --rule: #1a1a1a;
+    --accent: #7a1f1f;
+    --surface: #fffdf8;
+    --hair: #d4cbb8;
+    --win: #1b6b36;
+    --loss: #a11f1f;
+    --draw: #7d7d7d;
+  }
+  html.dark {
+    --paper: #0e0e0e;
+    --ink: #f3eee4;
+    --muted: #b3aaa0;
+    --rule: #ece6da;
+    --accent: #d45c5c;
+    --surface: #161616;
+    --hair: #2a2a2a;
+    --win: #5dce86;
+    --loss: #e06a6a;
+    --draw: #9a9a9a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Source Sans 3", "Segoe UI", Helvetica, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,h2,h3,.display { font-family: "Playfair Display", "Times New Roman", Times, serif; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, [role="button"] { cursor: pointer; font: inherit; }
+  input, textarea, select {
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--hair); padding: 0.5rem 0.65rem; width: 100%;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 1rem; }
+  .double-rule { border-top: 1px solid var(--rule); border-bottom: 3px solid var(--rule); }
+  .double-rule-inv { border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.4rem 0; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+  }
+  .masthead { text-align: center; padding: 1.4rem 0 1rem; }
+  .masthead .tag { font-size: 0.65rem; letter-spacing: 0.5em; text-transform: uppercase; color: var(--muted); }
+  .masthead h1 { margin: 0.2rem 0 0; font-size: clamp(1.8rem, 6vw, 3.4rem); letter-spacing: 0.18em; text-transform: uppercase; font-weight: 900; }
+  .masthead .sub { font-size: clamp(1rem, 3vw, 1.6rem); letter-spacing: 0.28em; text-transform: uppercase; margin: 0; }
+  .userbar {
+    display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: space-between; align-items: center;
+    padding: 0.5rem 0;
+  }
+  .userbar .left, .userbar .right { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .badge {
+    border: 1px solid var(--rule); padding: 0.1rem 0.35rem; font-size: 0.65rem;
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .icon-btn {
+    width: 2.4rem; height: 2.4rem; border: 1px solid var(--rule);
+    background: transparent; display: grid; place-items: center; color: var(--ink);
+  }
+  .nav {
+    display: none; flex-wrap: wrap; list-style: none; margin: 0; padding: 0;
+  }
+  .nav.open, @media (min-width: 900px) {
+  }
+  @media (min-width: 900px) {
+    .nav { display: flex; }
+    .hamburger { display: none !important; }
+  }
+  .nav.open { display: flex; flex-direction: column; }
+  @media (min-width: 900px) {
+    .nav.open { flex-direction: row; }
+  }
+  .nav > li { position: relative; }
+  .nav a, .nav button.navlink {
+    display: block; padding: 0.7rem 0.9rem; font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.16em; text-transform: uppercase; background: transparent; border: 0; color: var(--ink);
+  }
+  .nav a:hover, .nav button.navlink:hover { background: color-mix(in srgb, var(--hair) 50%, transparent); text-decoration: none; }
+  .dropdown {
+    display: none; position: static; background: var(--surface); border: 1px solid var(--rule); min-width: 12rem; z-index: 20;
+  }
+  @media (min-width: 900px) {
+    .dropdown { position: absolute; left: 0; top: 100%; }
+    .nav > li:hover > .dropdown { display: block; }
+  }
+  .nav.open .dropdown.show { display: block; }
+  .dropdown a { display: block; padding: 0.5rem 0.9rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .backbar {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0;
+    border-bottom: 1px solid var(--hair); overflow-x: auto;
+  }
+  .backbar button {
+    border: 1px solid var(--rule); background: transparent; color: var(--ink);
+    padding: 0.45rem 0.75rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
+  }
+  .crumbs { display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .crumbs .cur { color: var(--ink); }
+  main { min-height: 55vh; padding: 1.5rem 0 2.5rem; }
+  .grid-home { display: grid; gap: 1.5rem; }
+  @media (min-width: 960px) {
+    .grid-home { grid-template-columns: 1fr 320px; }
+  }
+  .section-label { font-size: 0.7rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+  .article-card {
+    border-bottom: 1px solid var(--hair); padding: 1.1rem 0;
+    display: grid; gap: 0.75rem;
+  }
+  @media (min-width: 700px) {
+    .article-card.featured { grid-template-columns: 1fr 220px; }
+  }
+  .article-card h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+  .article-card.featured h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+  .article-card .sub { color: var(--muted); margin: 0.25rem 0 0; }
+  .article-card .meta {
+    display: flex; justify-content: space-between; gap: 1rem;
+    font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 0.5rem;
+  }
+  .article-card img { width: 100%; height: 140px; object-fit: cover; }
+  .article-list-2 { display: grid; gap: 0 1.5rem; }
+  @media (min-width: 700px) { .article-list-2 { grid-template-columns: 1fr 1fr; } }
+  .article-view {
+    max-width: 42rem; margin: 0 auto; border: 1px solid var(--hair); padding: 1.25rem 1.5rem;
+  }
+  .article-view h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: 0; line-height: 1.15; }
+  .article-view .sub { font-size: 1.15rem; color: var(--muted); }
+  .article-view .meta {
+    display: flex; justify-content: space-between; border-top: 1px solid var(--hair);
+    border-bottom: 1px solid var(--hair); padding: 0.5rem 0; margin: 1rem 0;
+    font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .article-view .body { font-size: 1.1rem; line-height: 1.75; }
+  .article-view .body h2 { font-size: 1.4rem; margin: 1.4rem 0 0.5rem; }
+  .article-view .body img { max-width: 100%; }
+  .league { margin: 1rem 0 1.5rem; }
+  .league h2 { margin: 0 0 0.4rem; font-size: 1.25rem; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--rule); }
+  table.league-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 0.85rem; }
+  table.league-table thead { background: var(--ink); color: var(--paper); }
+  table.league-table th, table.league-table td { padding: 0.4rem 0.35rem; text-align: center; }
+  table.league-table th:nth-child(2), table.league-table td:nth-child(2) { text-align: left; }
+  table.league-table tbody tr:nth-child(odd) { background: var(--surface); }
+  table.league-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--hair) 30%, transparent); }
+  .dot {
+    width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 1px solid var(--rule);
+    display: inline-block; margin: 0 1px;
+  }
+  .dot.W { background: var(--win); border-color: var(--win); }
+  .dot.D { background: var(--draw); border-color: var(--draw); }
+  .dot.L { background: var(--loss); border-color: var(--loss); }
+  footer {
+    border-top: 2px solid var(--rule); text-align: center;
+    padding: 1.2rem; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 45%, transparent);
+    display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--rule); width: 100%; max-width: 22rem; padding: 1.4rem;
+  }
+  .modal h2 { margin: 0 0 0.5rem; }
+  .modal .line { height: 1px; background: var(--rule); margin: 0.5rem 0 1rem; }
+  .modal label { display: block; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0.6rem 0 0.25rem; }
+  .modal button.primary {
+    width: 100%; margin-top: 1rem; height: 2.6rem; background: var(--ink); color: var(--paper);
+    border: 0; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem;
+  }
+  .modal .switch { display: block; width: 100%; margin-top: 0.9rem; text-align: center; font-size: 0.85rem; color: var(--muted); background: none; border: 0; text-decoration: underline; }
+  .err { color: var(--accent); font-size: 0.85rem; margin-top: 0.4rem; }
+  .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
+  .editor-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--rule); margin: 1rem 0; }
+  .editor-tabs button {
+    border: 0; background: transparent; padding: 0.55rem 0.7rem; font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink);
+  }
+  .editor-tabs button.active { background: var(--ink); color: var(--paper); }
+  .editor-grid { display: grid; gap: 1rem; }
+  @media (min-width: 900px) { .editor-grid { grid-template-columns: 1fr 260px; } }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0; }
+  .chip {
+    border: 1px solid var(--rule); padding: 0.25rem 0.55rem; font-size: 0.7rem;
+    letter-spacing: 0.12em; text-transform: uppercase; background: transparent; color: var(--ink);
+  }
+  .block-box { border: 1px solid var(--hair); padding: 0.75rem; margin-bottom: 0.6rem; }
+  .block-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; color: var(--muted); }
+  .block-tools button { background: none; border: 0; color: var(--ink); text-decoration: underline; padding: 0; }
+  .stat-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .stat { border: 1px solid var(--rule); padding: 0.9rem; }
+  .stat .l { font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .stat .v { font-size: 1.8rem; font-family: "Playfair Display", serif; }
+  .toast {
+    position: fixed; right: 1rem; bottom: 1rem; background: var(--ink); color: var(--paper);
+    padding: 0.7rem 1rem; font-size: 0.85rem; z-index: 80; display: none;
+  }
+  .hidden { display: none !important; }
+  .search-box { display: none; align-items: center; border: 1px solid var(--hair); }
+  @media (min-width: 640px) { .search-box { display: flex; } }
+  .search-box input { border: 0; height: 2.2rem; width: 9rem; }
+  .search-box button { border: 0; background: transparent; width: 2.2rem; height: 2.2rem; color: var(--ink); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+<noscript>
+  <div style="padding:2rem;font-family:sans-serif;max-width:40rem;margin:2rem auto;border:2px solid #7a1f1f">
+    <h1>Włącz JavaScript</h1>
+    <p>Portal działa tylko z włączonym JS. Pobierz plik <code>index.html</code> i otwórz go w Chrome/Firefox
+    (podwójne kliknięcie) albo wrzuć na GitHub Pages. Podgląd w czacie Grok <strong>nie uruchamia</strong> skryptów — stąd „martwa strona”.</p>
+  </div>
+</noscript>
+<div id="app">
+  <div style="padding:2rem;font-family:sans-serif;color:#5c574e;text-align:center">Ładowanie portalu…</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ========== Dziennik nowoczesny — silnik (localStorage) ========== */
+const STORAGE_KEY = "dziennik-nowoczesny-v1";
+const CHIEF_LOGIN = "Redaktor_Naczelny";
+const CHIEF_PASS = "naczelny";
+
+const RANKS = [
+  "redaktor_naczelny","vice_redaktor","admin","moderator","dziennikarz","czytelnik_premium","czytelnik"
+];
+const RANK_LABEL = {
+  redaktor_naczelny: "Redaktor Naczelny",
+  vice_redaktor: "Vice Redaktor",
+  admin: "Admin",
+  moderator: "Moderator",
+  dziennikarz: "Dziennikarz",
+  czytelnik_premium: "Czytelnik Premium",
+  czytelnik: "Czytelnik",
+};
+const FONTS = [
+  { id: "serif", label: "Times", css: '"Times New Roman", Times, serif' },
+  { id: "display", label: "Playfair", css: '"Playfair Display", Georgia, serif' },
+  { id: "georgia", label: "Georgia", css: "Georgia, serif" },
+  { id: "sans", label: "Source Sans", css: '"Source Sans 3", sans-serif' },
+  { id: "arial", label: "Arial", css: "Arial, Helvetica, sans-serif" },
+];
+const COLOR_PRESETS = [
+  { label: "Atrament", text: "#121212", bg: "#fffdf8" },
+  { label: "Sepia", text: "#3b2f24", bg: "#f3e6c9" },
+  { label: "Noc", text: "#f3eee4", bg: "#141414" },
+  { label: "Granat", text: "#0b1c33", bg: "#eef3f8" },
+];
+const CLUBS_SEED = [
+  "Lech Poznań","Raków Częstochowa","Jagiellonia Białystok","Legia Warszawa","Pogoń Szczecin","Cracovia",
+  "Górnik Zabrze","Motor Lublin","GKS Katowice","Piast Gliwice","Korona Kielce","Radomiak Radom",
+  "Widzew Łódź","Zagłębie Lubin","Arka Gdynia","Wisła Płock","Bruk-Bet Termalica","Lechia Gdańsk"
+];
+
+function uid(p="id"){ return p + "_" + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
+function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0).toString(16); }
+function slugify(n){
+  return n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l")
+    .replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+}
+function fmtDT(ts){
+  return new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(ts));
+}
+function fmtDateLong(ts=Date.now()){
+  return new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(ts));
+}
+function isStaff(r){ return ["redaktor_naczelny","vice_redaktor","admin","moderator","dziennikarz"].includes(r); }
+function canPremium(r){ return isStaff(r) || r==="czytelnik_premium"; }
+function canEdit(r){ return isStaff(r); }
+function safeImg(s){ if(!s) return null; s=s.trim(); if(s.startsWith("data:image/")) return s; if(/^https?:\/\//i.test(s)) return s; return null; }
+function excerpt(t,n=160){ t=(t||"").replace(/\s+/g," ").trim(); return t.length<=n?t:t.slice(0,n).trimEnd()+"…"; }
+function toast(msg){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block"; clearTimeout(window.__tt); window.__tt=setTimeout(()=>el.style.display="none",2600); }
+
+function defaultCategories(){
+  return [
+    { slug:"glowna", name:"GŁÓWNA", locked:true, children:[] },
+    { slug:"wiadomosci", name:"WIADOMOŚCI", children:[
+      {slug:"z-kraju",name:"Z KRAJU"},{slug:"ze-swiata",name:"ZE ŚWIATA"},{slug:"europa",name:"EUROPA"},
+      {slug:"usa",name:"USA"},{slug:"chiny",name:"CHINY"},{slug:"bliski-wschod",name:"BLISKI WSCHÓD"},{slug:"afryka",name:"AFRYKA"}
+    ]},
+    { slug:"sport", name:"SPORT", children:[
+      {slug:"pilka-nozna",name:"PIŁKA NOŻNA"},{slug:"skoki-narciarskie",name:"SKOKI NARCIARSKIE"},{slug:"tenis",name:"TENIS"},
+      {slug:"siatkowka",name:"SIATKÓWKA"},{slug:"koszykowka",name:"KOSZYKÓWKA"},{slug:"lekkoatletyka",name:"LEKKOATLETYKA"},{slug:"kolarstwo",name:"KOLARSTWO"}
+    ]},
+    { slug:"pogoda", name:"POGODA", children:[
+      {slug:"warszawa-pogoda",name:"WARSZAWA POGODA"},{slug:"krakow-pogoda",name:"KRAKÓW POGODA"},{slug:"gdansk-pogoda",name:"GDAŃSK POGODA"}
+    ]},
+    { slug:"biznes", name:"BIZNES", children:[{slug:"gielda",name:"GIEŁDA"},{slug:"nieruchomosci",name:"NIERUCHOMOŚCI"}]},
+    { slug:"showbiznes", name:"SHOWBIZNES", children:[{slug:"telewizja",name:"TELEWIZJA"},{slug:"internet",name:"INTERNET"},{slug:"gwiazdy",name:"GWIAZDY"}]},
+    { slug:"popularno-naukowe", name:"POPULARNO-NAUKOWE", children:[
+      {slug:"kosmos",name:"KOSMOS"},{slug:"technologia",name:"TECHNOLOGIA"},{slug:"biologia",name:"BIOLOGIA"},
+      {slug:"jezyki",name:"JĘZYKI"},{slug:"podroze",name:"PODRÓŻE"},{slug:"kultura-i-sztuka",name:"KULTURA I SZTUKA"}
+    ]},
+    { slug:"motoryzacja", name:"MOTORYZACJA", children:[
+      {slug:"nowosci",name:"NOWOŚCI"},{slug:"europa",name:"EUROPA"},{slug:"chiny",name:"CHINY"},{slug:"swiat",name:"ŚWIAT"},{slug:"motosport",name:"MOTOSPORT"}
+    ]},
+    { slug:"kuchnia", name:"KUCHNIA", children:[
+      {slug:"przepisy",name:"PRZEPISY"},{slug:"domowe-specjaly",name:"DOMOWE SPECJAŁY"},{slug:"azja",name:"AZJA"},
+      {slug:"europa",name:"EUROPA"},{slug:"ameryki",name:"AMERYKI"},{slug:"swiat",name:"ŚWIAT"}
+    ]},
+    { slug:"premium", name:"PREMIUM", locked:true, premium:true, children:[] },
+  ];
+}
+function seedClubs(){
+  return CLUBS_SEED.map(name=>({
+    id:uid("club"), name, played:0, won:0, draw:0, lost:0, gf:0, ga:0, points:0, form:["-","-","-","-","-"]
+  }));
+}
+function seedState(){
+  const now=Date.now();
+  return {
+    users:[{
+      id:"chief", login:CHIEF_LOGIN, passwordHash:hash(CHIEF_PASS), rank:"redaktor_naczelny",
+      badges:[{id:"rn",label:"RN",title:"Redaktor Naczelny — konto założycielskie"}],
+      createdAt:now, lastLoginAt:now
+    }],
+    sessionLogin:null,
+    categories:defaultCategories(),
+    articles:[],
+    clubs:seedClubs(),
+    settings:{ theme:"light", autoDeleteEnabled:false, autoDeleteDays:90, inactiveAccountsEnabled:false, inactiveAccountDays:180 },
+    rankFlags: RANKS.map(r=>({rank:r, enabled:true, label:RANK_LABEL[r]})),
+  };
+}
+
+let S = seedState();
+function ensureChief(){
+  const chief = S.users.find(u => u.login === CHIEF_LOGIN || u.login.toLowerCase() === CHIEF_LOGIN.toLowerCase());
+  if(!chief){
+    S.users.unshift({
+      id:"chief", login:CHIEF_LOGIN, passwordHash:hash(CHIEF_PASS), rank:"redaktor_naczelny",
+      badges:[{id:"rn",label:"RN",title:"Redaktor Naczelny — konto założycielskie"}],
+      createdAt:Date.now(), lastLoginAt:Date.now()
+    });
+  } else {
+    // zawsze aktualny hash hasła startowego (naprawa starych zapisów)
+    chief.login = CHIEF_LOGIN;
+    chief.passwordHash = hash(CHIEF_PASS);
+    chief.rank = "redaktor_naczelny";
+  }
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed=JSON.parse(raw);
+      S={...seedState(), ...parsed};
+      if(!Array.isArray(S.users)) S.users=seedState().users;
+      if(!Array.isArray(S.categories) || !S.categories.length) S.categories=defaultCategories();
+      if(!Array.isArray(S.clubs) || !S.clubs.length) S.clubs=seedClubs();
+      if(!S.settings) S.settings=seedState().settings;
+      if(!Array.isArray(S.rankFlags)) S.rankFlags=seedState().rankFlags;
+      if(!Array.isArray(S.articles)) S.articles=[];
+    }
+  }catch(e){ console.warn("load error", e); S=seedState(); }
+  ensureChief();
+  runMaintenance();
+  applyTheme();
+  save();
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
+function applyTheme(){ document.documentElement.classList.toggle("dark", S.settings.theme==="dark"); }
+function currentUser(){ return S.sessionLogin ? S.users.find(u=>u.login===S.sessionLogin) : null; }
+function runMaintenance(){
+  const now=Date.now();
+  if(S.settings.autoDeleteEnabled && S.settings.autoDeleteDays>0){
+    const max=S.settings.autoDeleteDays*86400000;
+    S.articles=S.articles.map(a=> a.status==="published" && now-a.createdAt>max ? {...a,status:"storage"} : a);
+  }
+  if(S.settings.inactiveAccountsEnabled && S.settings.inactiveAccountDays>0){
+    const max=S.settings.inactiveAccountDays*86400000;
+    S.users=S.users.filter(u=>u.login===CHIEF_LOGIN || now-u.lastLoginAt<=max);
+    if(S.sessionLogin && !S.users.some(u=>u.login===S.sessionLogin)) S.sessionLogin=null;
+  }
+}
+function recalc(c){
+  c.played=c.won+c.draw+c.lost;
+  c.points=c.won*3+c.draw;
+  while(c.form.length<5) c.form.push("-");
+  c.form=c.form.slice(0,5);
+  return c;
+}
+function cycleForm(f){ return f==="-"?"W":f==="W"?"D":f==="D"?"L":"-"; }
+
+/* ========== ROUTING ========== */
+let route = { name:"home" };
+let menuOpen=false;
+let authOpen=false;
+let authMode="login";
+let clockOpen=false;
+let editorTab="article";
+
+function go(r){ route=r; menuOpen=false; render(); window.scrollTo(0,0); }
+function goHome(){ go({name:"home"}); }
+function goCat(slug, sub){ go(sub?{name:"sub",cat:slug,sub}:{name:"cat",cat:slug}); }
+function goArt(id){ go({name:"article",id}); }
+function goPremium(){ go({name:"premium"}); }
+function goEditor(){ go({name:"editor"}); }
+function goSearch(q){ go({name:"search",q:q||""}); }
+
+/* ========== RENDER ========== */
+function render(){
+  const app=document.getElementById("app");
+  app.innerHTML = shell(pageContent());
+  bindShell();
+  bindPage();
+}
+
+function shell(inner){
+  const u=currentUser();
+  const cats=S.categories.filter(c=> c.premium ? canPremium(u?.rank) : true);
+  const showBack = route.name!=="home";
+  return `
+  <header>
+    <div class="wrap topbar">
+      <span class="hide-sm">${fmtDateLong()}</span>
+      <button type="button" id="btn-clock" style="background:none;border:0;color:var(--ink);font-family:inherit;letter-spacing:0.18em;font-size:0.85rem">${clockText()}</button>
+    </div>
+    <div class="wrap masthead">
+      <a href="#" id="logo-link">
+        <div class="tag">Portal informacyjny</div>
+        <h1 class="display">Dziennik</h1>
+        <p class="sub display">nowoczesny</p>
+      </a>
+    </div>
+    <div class="wrap double-rule"></div>
+    <div class="wrap userbar">
+      <div class="left">
+        ${u ? `<strong>${esc(u.login)}</strong>
+          ${u.badges.map(b=>`<span class="badge" title="${esc(b.title)}">${esc(b.label)}</span>`).join("")}
+          <a href="#" id="btn-logout">Wyloguj się</a>`
+          : `<span>Gość</span> <a href="#" id="btn-login">Zaloguj się</a>`}
+      </div>
+      <div class="right">
+        <form class="search-box" id="search-form">
+          <input name="q" placeholder="Szukaj" value="${route.name==="search"?esc(route.q||""):""}" />
+          <button type="submit" aria-label="Szukaj">⌕</button>
+        </form>
+        ${canEdit(u?.rank)?`<button type="button" class="icon-btn" id="btn-editor" title="Edycja">🔧</button>`:""}
+        <button type="button" class="icon-btn" id="btn-theme" title="Motyw">${S.settings.theme==="dark"?"☀":"☾"}</button>
+        <button type="button" class="icon-btn hamburger" id="btn-menu" title="Menu">${menuOpen?"✕":"☰"}</button>
+      </div>
+    </div>
+  </header>
+  <nav>
+    <div class="wrap double-rule-inv"></div>
+    <ul class="nav wrap ${menuOpen?"open":""}" id="main-nav">
+      ${cats.map(c=>navItem(c)).join("")}
+    </ul>
+    <div class="wrap double-rule"></div>
+  </nav>
+  ${showBack?backBar():""}
+  <main><div class="wrap">${inner}</div></main>
+  <footer>Dziennik nowoczesny · ${new Date().getFullYear()}${u&&isStaff(u.rank)?" · tryb redakcji":""}</footer>
+  ${authOpen?authModal():""}
+  ${clockOpen?clockModal():""}
+  `;
+}
+
+function navItem(c){
+  if(c.slug==="glowna") return `<li><a href="#" data-go="home">${c.name}</a></li>`;
+  if(c.slug==="premium") return `<li><a href="#" data-go="premium" style="color:var(--accent)">${c.name}</a></li>`;
+  const kids=c.children.map(s=>`<a href="#" data-go="sub" data-cat="${c.slug}" data-sub="${s.slug}">${s.name}</a>`).join("");
+  return `<li>
+    <a href="#" data-go="cat" data-cat="${c.slug}">${c.name}</a>
+    ${c.children.length?`<div class="dropdown ${menuOpen?"":""}">${kids}</div>`:""}
+  </li>`;
+}
+
+function backBar(){
+  const crumbs=[{label:"Główna",go:"home"}];
+  if(route.name==="cat"||route.name==="sub"){
+    const cat=S.categories.find(c=>c.slug===route.cat);
+    crumbs.push({label:cat?.name||route.cat, go: route.name==="sub"?"cat":null, cat:route.cat});
+    if(route.name==="sub"){
+      const sub=cat?.children.find(s=>s.slug===route.sub);
+      crumbs.push({label:sub?.name||route.sub});
+    }
+  } else if(route.name==="article"){
+    const a=S.articles.find(x=>x.id===route.id);
+    if(a){
+      const cat=S.categories.find(c=>c.slug===a.categorySlug);
+      if(cat && cat.slug!=="glowna"){
+        crumbs.push({label:cat.name, go:cat.premium?"premium":"cat", cat:cat.slug});
+        if(a.subcategorySlug){
+          const sub=cat.children.find(s=>s.slug===a.subcategorySlug);
+          crumbs.push({label:sub?.name||a.subcategorySlug, go:"sub", cat:cat.slug, sub:a.subcategorySlug});
+        }
+      }
+      crumbs.push({label:a.title});
+    } else crumbs.push({label:"Artykuł"});
+  } else if(route.name==="premium") crumbs.push({label:"Premium"});
+  else if(route.name==="editor") crumbs.push({label:"Edycja"});
+  else if(route.name==="search") crumbs.push({label:"Szukaj"});
+
+  return `<div class="wrap backbar">
+    <button type="button" id="btn-back">← Wstecz</button>
+    <div class="crumbs">${crumbs.map((c,i)=>`
+      ${i?`<span>›</span>`:""}
+      ${c.go?`<a href="#" data-crumb="${i}">${esc(c.label)}</a>`:`<span class="cur">${esc(c.label)}</span>`}
+    `).join("")}</div>
+  </div>`;
+}
+
+function pageContent(){
+  if(route.name==="home") return homePage();
+  if(route.name==="cat") return catPage(route.cat);
+  if(route.name==="sub") return subPage(route.cat, route.sub);
+  if(route.name==="article") return articlePage(route.id);
+  if(route.name==="premium") return premiumPage();
+  if(route.name==="editor") return editorPage();
+  if(route.name==="search") return searchPage(route.q||"");
+  return homePage();
+}
+
+function homePage(){
+  const list=S.articles.filter(a=>a.status==="published"&&a.onHome).sort((a,b)=>b.createdAt-a.createdAt);
+  return `<div class="grid-home">
+    <div>
+      <div class="section-label">Wyróżnione</div>
+      ${articleList(list,"Brak artykułów na stronie głównej. Zaloguj się jako redakcja (🔧), aby dodać treść.")}
+    </div>
+    <aside>${leagueTable(false)}</aside>
+  </div>`;
+}
+
+function catPage(slug){
+  const cat=S.categories.find(c=>c.slug===slug);
+  if(!cat) return `<p class="empty">Nie znaleziono kategorii.</p>`;
+  const list=S.articles.filter(a=>a.status==="published"&&a.categorySlug===slug)
+    .sort((a,b)=>Number(b.featuredInCategory)-Number(a.featuredInCategory)||b.createdAt-a.createdAt);
+  return `<h1 class="display" style="font-size:2rem;margin:0 0 .5rem">${esc(cat.name)}</h1>
+    <div class="chip-row">${cat.children.map(s=>`<a class="chip" href="#" data-go="sub" data-cat="${slug}" data-sub="${s.slug}">${esc(s.name)}</a>`).join("")}</div>
+    ${slug==="sport"?leagueTable(false):""}
+    ${articleList(list,"Brak artykułów w tej kategorii.")}`;
+}
+
+function subPage(catSlug, subSlug){
+  const cat=S.categories.find(c=>c.slug===catSlug);
+  const sub=cat?.children.find(s=>s.slug===subSlug);
+  if(!cat||!sub) return `<p class="empty">Nie znaleziono działu.</p>`;
+  const list=S.articles.filter(a=>a.status==="published"&&a.categorySlug===catSlug&&a.subcategorySlug===subSlug)
+    .sort((a,b)=>Number(b.featuredInCategory)-Number(a.featuredInCategory)||b.createdAt-a.createdAt);
+  return `<p style="font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)">
+      <a href="#" data-go="cat" data-cat="${catSlug}">${esc(cat.name)}</a></p>
+    <h1 class="display" style="font-size:2rem;margin:.2rem 0 .8rem">${esc(sub.name)}</h1>
+    ${catSlug==="sport"&&subSlug==="pilka-nozna"?leagueTable(false):""}
+    ${articleList(list,"Brak artykułów w tej podkategorii.")}`;
+}
+
+function premiumPage(){
+  const u=currentUser();
+  if(!canPremium(u?.rank)){
+    return `<div class="empty"><h1 class="display">Tylko dla wspierających</h1>
+      <p>Ten dział jest ukryty dla gości i zwykłych czytelników.</p></div>`;
+  }
+  const list=S.articles.filter(a=>a.status==="published"&&a.categorySlug==="premium").sort((a,b)=>b.createdAt-a.createdAt);
+  return `<h1 class="display" style="font-size:2rem">Premium</h1>
+    <p style="color:var(--muted);font-size:.9rem">Materiały wyłącznie dla rangi Premium i redakcji.</p>
+    ${articleList(list,"Brak materiałów premium.")}`;
+}
+
+function articlePage(id){
+  const a=S.articles.find(x=>x.id===id);
+  if(!a||a.status!=="published") return `<p class="empty">Artykuł nie istnieje albo trafił do przechowalni.</p>`;
+  const u=currentUser();
+  if(a.categorySlug==="premium"&&!canPremium(u?.rank)) return `<p class="empty">Materiał Premium — zaloguj się z odpowiednią rangą.</p>`;
+  a.views=(a.views||0)+1; save();
+  const font=FONTS.find(f=>f.id===a.font)?.css||FONTS[0].css;
+  const img=safeImg(a.headerImage);
+  const body=(a.blocks||[]).map(b=>{
+    if(b.type==="heading") return `<h2>${esc(b.content)}</h2>`;
+    if(b.type==="image"){ const s=safeImg(b.src); return s?`<figure><img src="${s}" alt=""/ >${b.caption?`<figcaption style="text-align:center;color:var(--muted);font-size:.85rem">${esc(b.caption)}</figcaption>`:""}</figure>`:""; }
+    return `<p style="white-space:pre-wrap">${esc(b.content)}</p>`;
+  }).join("");
+  return `<article class="article-view" style="background:${esc(a.bgColor||"")};color:${esc(a.textColor||"")};font-family:${font}">
+    <h1 class="display">${esc(a.title)}</h1>
+    ${a.subtitle?`<p class="sub">${esc(a.subtitle)}</p>`:""}
+    <div class="meta"><span>Autor: ${esc(a.authorLogin)}</span><span>${fmtDT(a.createdAt)}</span></div>
+    ${img?`<img src="${img}" alt="" style="width:100%;margin:.5rem 0 1rem"/>`:""}
+    <div class="body">${body}</div>
+  </article>`;
+}
+
+function searchPage(q){
+  const needle=(q||"").trim().toLowerCase();
+  const list=!needle?[]:S.articles.filter(a=>{
+    if(a.status!=="published") return false;
+    return `${a.title} ${a.subtitle} ${a.authorLogin}`.toLowerCase().includes(needle);
+  });
+  return `<h1 class="display" style="font-size:1.8rem">Szukaj</h1>
+    <p style="color:var(--muted);font-size:.9rem">${needle?`Wyniki dla „${esc(q)}”`:"Wpisz frazę w polu u góry."}</p>
+    ${articleList(list,"Nic nie znaleziono.")}`;
+}
+
+function articleList(list, empty){
+  if(!list.length) return `<p class="empty">${empty}</p>`;
+  const [hero,...rest]=list;
+  return `${articleCard(hero,true)}
+    <div class="article-list-2">${rest.map(a=>articleCard(a,false)).join("")}</div>`;
+}
+
+function articleCard(a, featured){
+  const img=safeImg(a.headerImage);
+  const body=(a.blocks||[]).find(b=>b.type==="text")?.content||"";
+  return `<article class="article-card ${featured?"featured":""}">
+    <div>
+      <a href="#" data-go="art" data-id="${a.id}"><h2 class="display">${esc(a.title)}</h2>
+      ${a.subtitle?`<p class="sub">${esc(a.subtitle)}</p>`:""}</a>
+      ${body?`<p style="font-size:.9rem;margin:.4rem 0 0">${esc(excerpt(body, featured?240:130))}</p>`:""}
+      <div class="meta"><span>Autor: ${esc(a.authorLogin)}</span><span>${fmtDT(a.createdAt)}</span></div>
+    </div>
+    ${img?`<a href="#" data-go="art" data-id="${a.id}"><img src="${img}" alt=""/></a>`:""}
+  </article>`;
+}
+
+function leagueTable(editable){
+  const rows=S.clubs.map((c,i)=>{
+    const form=c.form.map((f,fi)=> editable
+      ? `<button type="button" class="dot ${f==="-"?"":f}" data-form="${c.id}:${fi}" title="${f}"></button>`
+      : `<span class="dot ${f==="-"?"":f}" title="${f}"></span>`
+    ).join("");
+    const nameCell=editable?`<input data-club-name="${c.id}" value="${esc(c.name)}" style="width:100%"/>`:`${esc(c.name)}`;
+    const num=(field,ro)=> editable&&!ro
+      ? `<input type="number" data-club-field="${c.id}:${field}" value="${c[field]}" style="width:3.2rem;text-align:center"/>`
+      : c[field];
+    const move=editable?`<td>
+      <button type="button" data-club-move="${c.id}:-1">↑</button>
+      <button type="button" data-club-move="${c.id}:1">↓</button>
+    </td>`:"";
+    return `<tr>
+      <td style="font-weight:600">${i+1}</td>
+      <td>${nameCell}</td>
+      <td>${c.played}</td>
+      <td>${num("won")}</td><td>${num("draw")}</td><td>${num("lost")}</td>
+      <td>${num("gf")}</td><td>${num("ga")}</td>
+      <td>${c.gf-c.ga}</td><td style="font-weight:600">${c.points}</td>
+      <td>${form}</td>${move}
+    </tr>`;
+  }).join("");
+  return `<section class="league">
+    <div style="display:flex;justify-content:space-between;align-items:end">
+      <h2 class="display">Tabela Ekstraklasy</h2>
+      <span style="font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)">Sezon</span>
+    </div>
+    <div class="table-wrap"><table class="league-table">
+      <thead><tr>
+        <th>#</th><th>Klub</th><th>M</th><th>W</th><th>R</th><th>P</th><th>BZ</th><th>BS</th><th>RB</th><th>Pkt</th><th>Ostatnie 5</th>
+        ${editable?"<th></th>":""}
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </section>`;
+}
+
+/* ========== EDITOR ========== */
+function editorPage(){
+  const u=currentUser();
+  if(!canEdit(u?.rank)) return `<div class="empty"><h1 class="display">Brak dostępu</h1><p>Panel edycji jest widoczny tylko dla redakcji.</p></div>`;
+  const tabs=[
+    ["article","Dodaj artykuł"],["table","Ekstraklasa"],["cats","Kategorie"],
+    ["ranks","Rangi i odznaki"],["stats","Statystyki"],["storage","Przechowalnia"],["settings","Ustawienia"]
+  ];
+  return `<h1 class="display" style="font-size:2rem;margin:0">Edycja</h1>
+    <p style="color:var(--muted);font-size:.9rem">Panel redakcji — niewidoczny dla czytelników.</p>
+    <div class="editor-tabs">${tabs.map(([id,l])=>`<button type="button" data-etab="${id}" class="${editorTab===id?"active":""}">${l}</button>`).join("")}</div>
+    <div id="editor-body">${editorBody()}</div>`;
+}
+
+function editorBody(){
+  if(editorTab==="article") return editorArticle();
+  if(editorTab==="table") return leagueTable(true);
+  if(editorTab==="cats") return editorCats();
+  if(editorTab==="ranks") return editorRanks();
+  if(editorTab==="stats") return editorStats();
+  if(editorTab==="storage") return editorStorage();
+  if(editorTab==="settings") return editorSettings();
+  return "";
+}
+
+function editorArticle(){
+  const assignable=S.categories.filter(c=>c.slug!=="glowna");
+  const catOpts=assignable.map(c=>`<option value="${c.slug}">${esc(c.name)}</option>`).join("");
+  const fontOpts=FONTS.map(f=>`<option value="${f.id}">${f.label}</option>`).join("");
+  return `<div class="editor-grid">
+    <div>
+      <input id="ea-title" placeholder="Tytuł" style="font-family:var(--font-display,serif);font-size:1.4rem;margin-bottom:.5rem"/>
+      <input id="ea-sub" placeholder="Podtytuł" style="margin-bottom:.5rem"/>
+      <div class="block-box">
+        <div style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Zdjęcie nagłówkowe</div>
+        <input id="ea-img" placeholder="Link URL do zdjęcia" style="margin:.4rem 0"/>
+        <input type="file" id="ea-img-file" accept="image/*"/>
+      </div>
+      <div id="ea-blocks"></div>
+      <button type="button" class="chip" id="ea-add-text">+ tekst</button>
+      <button type="button" class="chip" id="ea-add-h">+ rozdział</button>
+      <button type="button" class="chip" id="ea-add-img">+ zdjęcie</button>
+      <button type="button" id="ea-publish" style="display:block;width:100%;margin-top:1rem;height:2.8rem;background:var(--ink);color:var(--paper);border:0;letter-spacing:.14em;text-transform:uppercase">Opublikuj artykuł</button>
+    </div>
+    <aside style="border:1px solid var(--rule);padding:1rem">
+      <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Kategoria</label>
+      <select id="ea-cat" style="margin:.3rem 0 .6rem">${catOpts}</select>
+      <select id="ea-sub" style="margin-bottom:.6rem"><option value="">— bez podkategorii —</option></select>
+      <label style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0"><input type="checkbox" id="ea-home"/> Dodaj na główną</label>
+      <label style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0"><input type="checkbox" id="ea-feat"/> Wyróżnij w kategorii</label>
+      <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Czcionka</label>
+      <select id="ea-font" style="margin:.3rem 0 .6rem">${fontOpts}</select>
+      <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Kolor liter</label>
+      <input type="color" id="ea-tc" value="#121212" style="margin:.3rem 0"/>
+      <label style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Kolor tła</label>
+      <input type="color" id="ea-bg" value="#fffdf8" style="margin:.3rem 0"/>
+      <div class="chip-row">${COLOR_PRESETS.map(p=>`<button type="button" class="chip" data-preset="${p.text}|${p.bg}">${p.label}</button>`).join("")}</div>
+    </aside>
+  </div>`;
+}
+
+let eaBlocks=[{id:uid("blk"),type:"text",content:""}];
+
+function editorCats(){
+  return `<form id="cat-add" style="display:flex;gap:.5rem;margin-bottom:1rem">
+      <input name="name" placeholder="Nowa kategoria"/><button type="submit" class="chip" style="background:var(--ink);color:var(--paper)">Dodaj</button>
+    </form>
+    ${S.categories.map(c=>`<div class="block-box">
+      <div style="display:flex;justify-content:space-between"><strong style="letter-spacing:.12em">${esc(c.name)}</strong>
+        ${c.locked?`<span style="font-size:.65rem;color:var(--muted);text-transform:uppercase">zablokowana</span>`
+          :`<button type="button" data-del-cat="${c.slug}" style="background:none;border:0;color:var(--accent)">usuń</button>`}
+      </div>
+      ${!c.locked?`<form data-add-sub="${c.slug}" style="display:flex;gap:.4rem;margin-top:.5rem">
+        <input name="name" placeholder="Podkategoria"/><button type="submit" class="chip">+</button></form>`:""}
+      <ul style="margin:.5rem 0 0;padding:0;list-style:none;font-size:.9rem">
+        ${c.children.map(s=>`<li style="display:flex;justify-content:space-between;padding:.2rem 0">
+          <span>${esc(s.name)}</span>
+          ${!c.locked?`<button type="button" data-del-sub="${c.slug}:${s.slug}" style="background:none;border:0;color:var(--accent)">usuń</button>`:""}
+        </li>`).join("")}
+      </ul>
+    </div>`).join("")}`;
+}
+
+function editorRanks(){
+  const u=currentUser();
+  const chief=u?.rank==="redaktor_naczelny"||u?.login===CHIEF_LOGIN;
+  return `${chief?`<section style="margin-bottom:1.5rem">
+      <h2 class="display" style="font-size:1.2rem">Włącz / wyłącz rangi</h2>
+      ${S.rankFlags.map(f=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding:.4rem 0">
+        <span>${esc(f.label)}</span>
+        <button type="button" data-toggle-rank="${f.rank}" style="background:none;border:0;text-decoration:underline"
+          ${f.rank==="redaktor_naczelny"||f.rank==="czytelnik"?"disabled":""}>${f.enabled?"włączona":"wyłączona"}</button>
+      </div>`).join("")}
+    </section>`:`<p style="color:var(--muted)">Zmiana rang jest zarezerwowana dla Redaktora Naczelnego.</p>`}
+    <h2 class="display" style="font-size:1.2rem">Konta</h2>
+    <div class="table-wrap"><table class="league-table" style="min-width:560px">
+      <thead><tr><th style="text-align:left">Login</th><th>Ranga</th><th>Odznaki</th></tr></thead>
+      <tbody>${S.users.map(usr=>`<tr>
+        <td style="text-align:left;font-weight:600">${esc(usr.login)}</td>
+        <td><select data-set-rank="${usr.id}" ${!chief||usr.login===CHIEF_LOGIN?"disabled":""}>
+          ${RANKS.map(r=>`<option value="${r}" ${usr.rank===r?"selected":""}>${RANK_LABEL[r]}</option>`).join("")}
+        </select></td>
+        <td style="text-align:left">
+          ${usr.badges.map(b=>`<button type="button" class="badge" title="${esc(b.title)}" data-del-badge="${usr.id}:${b.id}">${esc(b.label)} ×</button>`).join(" ")}
+          <form data-add-badge="${usr.id}" style="display:flex;gap:.25rem;margin-top:.35rem">
+            <input name="label" placeholder="1" style="width:2.5rem"/><input name="title" placeholder="opis"/><button type="submit" class="chip">dodaj</button>
+          </form>
+        </td>
+      </tr>`).join("")}</tbody>
+    </table></div>`;
+}
+
+function editorStats(){
+  const pub=S.articles.filter(a=>a.status==="published");
+  const top=[...pub].sort((a,b)=>b.views-a.views).slice(0,8);
+  const views=pub.reduce((n,a)=>n+a.views,0);
+  return `<div class="stat-grid">
+      <div class="stat"><div class="l">Opublikowane</div><div class="v display">${pub.length}</div></div>
+      <div class="stat"><div class="l">Przechowalnia</div><div class="v display">${S.articles.filter(a=>a.status==="storage").length}</div></div>
+      <div class="stat"><div class="l">Konta</div><div class="v display">${S.users.length}</div></div>
+      <div class="stat"><div class="l">Wyświetlenia</div><div class="v display">${views}</div></div>
+    </div>
+    <h2 class="display" style="font-size:1.2rem;margin-top:1.2rem">Najpopularniejsze</h2>
+    ${top.length?`<ol>${top.map((a,i)=>`<li style="display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding:.4rem 0"><span>${i+1}. ${esc(a.title)}</span><span style="color:var(--muted)">${a.views}</span></li>`).join("")}</ol>`
+      :`<p style="color:var(--muted)">Brak artykułów.</p>`}`;
+}
+
+function editorStorage(){
+  const list=S.articles.filter(a=>a.status==="storage");
+  if(!list.length) return `<p class="empty">Przechowalnia jest pusta.</p>`;
+  return `<ul style="list-style:none;padding:0">${list.map(a=>`<li style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-bottom:1px solid var(--hair);padding:.6rem 0">
+    <div><strong>${esc(a.title)}</strong><div style="font-size:.75rem;color:var(--muted)">${esc(a.authorLogin)}</div></div>
+    <div style="display:flex;gap:.6rem;font-size:.85rem">
+      <button type="button" data-restore="${a.id}" style="background:none;border:0;text-decoration:underline">przywróć</button>
+      <button type="button" data-del-art="${a.id}" style="background:none;border:0;color:var(--accent);text-decoration:underline">usuń</button>
+    </div>
+  </li>`).join("")}</ul>`;
+}
+
+function editorSettings(){
+  const bytes=(localStorage.getItem(STORAGE_KEY)||"").length;
+  const pub=S.articles.filter(a=>a.status==="published");
+  return `<p style="color:var(--muted);font-size:.9rem">Magazyn przeglądarki: ok. ${(bytes/1024).toFixed(1)} KB. Zdjęcia z pliku zajmują najwięcej.</p>
+    <label style="display:flex;gap:.5rem;align-items:center;margin:.8rem 0">
+      <input type="checkbox" id="set-autodel" ${S.settings.autoDeleteEnabled?"checked":""}/> Auto-archiwizacja artykułów
+    </label>
+    <label>Po ilu dniach od publikacji
+      <input type="number" id="set-autodel-days" min="1" value="${S.settings.autoDeleteDays}" style="margin-top:.3rem"/>
+    </label>
+    <label style="display:flex;gap:.5rem;align-items:center;margin:.8rem 0">
+      <input type="checkbox" id="set-inact" ${S.settings.inactiveAccountsEnabled?"checked":""}/> Usuwaj nieaktywne konta (nie RN)
+    </label>
+    <label>Dni bez logowania
+      <input type="number" id="set-inact-days" min="1" value="${S.settings.inactiveAccountDays}" style="margin-top:.3rem"/>
+    </label>
+    <button type="button" id="set-save" class="chip" style="margin-top:1rem;background:var(--ink);color:var(--paper)">Zapisz ustawienia</button>
+    <h3 class="display" style="margin-top:1.5rem">Ręczne archiwum</h3>
+    <ul style="list-style:none;padding:0">${pub.map(a=>`<li style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--hair);font-size:.9rem">
+      <span>${esc(a.title)}</span>
+      <button type="button" data-to-storage="${a.id}" style="background:none;border:0;text-decoration:underline">do przechowalni</button>
+    </li>`).join("")}</ul>`;
+}
+
+function authModal(){
+  return `<div class="modal-bg" id="auth-bg">
+    <div class="modal" id="auth-box">
+      <h2 class="display">${authMode==="login"?"Logowanie":"Rejestracja"}</h2>
+      <div class="line"></div>
+      <p style="font-size:.8rem;color:var(--muted);margin:0 0 .6rem">
+        Redakcja: login <strong>Redaktor_Naczelny</strong>, hasło <strong>naczelny</strong>
+      </p>
+      <form id="auth-form" action="#" method="post">
+        <label>Login</label>
+        <input id="auth-login" name="login" placeholder="Login" autocomplete="username" required />
+        <label>Hasło</label>
+        <input id="auth-pass" name="password" type="password" placeholder="Hasło" autocomplete="${authMode==="login"?"current-password":"new-password"}" required />
+        <div class="err" id="auth-err"></div>
+        <button type="submit" class="primary" id="auth-submit">${authMode==="login"?"Zaloguj się":"Utwórz konto"}</button>
+      </form>
+      <button type="button" class="switch" id="auth-switch">
+        ${authMode==="login"?"Nie masz konta? Zarejestruj się":"Masz już konto? Zaloguj się"}
+      </button>
+    </div>
+  </div>`;
+}
+
+function clockText(){
+  const n=new Date();
+  return String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+}
+function clockModal(){
+  const n=new Date();
+  const s=n.getSeconds(), m=n.getMinutes(), h=n.getHours()%12;
+  const sd=s*6, md=m*6+s*0.1, hd=h*30+m*0.5;
+  const marks=Array.from({length:12},(_,i)=>{
+    const a=((i+1)/12)*Math.PI*2-Math.PI/2;
+    const x=100+Math.cos(a)*72, y=100+Math.sin(a)*72;
+    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-family="Georgia,serif" fill="currentColor">${i+1}</text>`;
+  }).join("");
+  return `<div class="modal-bg" id="clock-bg">
+    <div class="modal" style="text-align:center;max-width:18rem">
+      <p style="letter-spacing:.3em;text-transform:uppercase;font-size:.75rem">Czas</p>
+      <svg viewBox="0 0 200 200" width="180" height="180">
+        <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" stroke-width="3"/>
+        ${marks}
+        <line x1="100" y1="100" x2="100" y2="48" stroke="currentColor" stroke-width="4" stroke-linecap="round" transform="rotate(${hd} 100 100)"/>
+        <line x1="100" y1="100" x2="100" y2="32" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" transform="rotate(${md} 100 100)"/>
+        <line x1="100" y1="100" x2="100" y2="28" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" transform="rotate(${sd} 100 100)"/>
+        <circle cx="100" cy="100" r="4" fill="var(--accent)"/>
+      </svg>
+      <p style="letter-spacing:.18em;font-size:1.1rem">${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}:${String(n.getSeconds()).padStart(2,"0")}</p>
+      <button type="button" id="clock-close" style="background:none;border:0;text-decoration:underline;margin-top:.5rem">Zamknij</button>
+    </div>
+  </div>`;
+}
+
+function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ========== BINDINGS ========== */
+function bindShell(){
+  document.getElementById("logo-link")?.addEventListener("click",e=>{e.preventDefault();goHome();});
+  document.getElementById("btn-login")?.addEventListener("click",e=>{e.preventDefault();authOpen=true;authMode="login";render();});
+  document.getElementById("btn-logout")?.addEventListener("click",e=>{e.preventDefault();S.sessionLogin=null;save();toast("Wylogowano");render();});
+  document.getElementById("btn-theme")?.addEventListener("click",()=>{S.settings.theme=S.settings.theme==="light"?"dark":"light";applyTheme();save();render();});
+  document.getElementById("btn-menu")?.addEventListener("click",()=>{menuOpen=!menuOpen;render();});
+  document.getElementById("btn-editor")?.addEventListener("click",()=>goEditor());
+  document.getElementById("btn-clock")?.addEventListener("click",()=>{clockOpen=true;render();});
+  document.getElementById("btn-back")?.addEventListener("click",()=>{ if(history.length>1) history.back(); else goHome(); });
+  document.getElementById("search-form")?.addEventListener("submit",e=>{
+    e.preventDefault(); const q=new FormData(e.target).get("q"); goSearch(String(q||""));
+  });
+  document.querySelectorAll("[data-go]").forEach(el=>{
+    el.addEventListener("click",e=>{
+      e.preventDefault();
+      const g=el.getAttribute("data-go");
+      if(g==="home") goHome();
+      else if(g==="premium") goPremium();
+      else if(g==="cat") goCat(el.getAttribute("data-cat"));
+      else if(g==="sub") goCat(el.getAttribute("data-cat"), el.getAttribute("data-sub"));
+      else if(g==="art") goArt(el.getAttribute("data-id"));
+    });
+  });
+  document.querySelectorAll("[data-crumb]").forEach(el=>{
+    el.addEventListener("click",e=>{
+      e.preventDefault();
+      // rebuild crumbs path simply
+      const label=el.textContent.trim().toUpperCase();
+      if(label==="GŁÓWNA"||label==="Główna".toUpperCase()) goHome();
+      else if(label==="PREMIUM") goPremium();
+      else {
+        const cat=S.categories.find(c=>c.name===el.textContent.trim()||c.name===label);
+        if(cat) goCat(cat.slug);
+      }
+    });
+  });
+  if(authOpen){
+    document.getElementById("auth-box")?.addEventListener("click",e=>e.stopPropagation());
+    document.getElementById("auth-bg")?.addEventListener("click",e=>{ if(e.target.id==="auth-bg"){authOpen=false;render();} });
+    document.getElementById("auth-switch")?.addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";render();});
+    function doAuth(e){
+      if(e) e.preventDefault();
+      const login=String(document.getElementById("auth-login")?.value||"").trim();
+      const password=String(document.getElementById("auth-pass")?.value||"");
+      const errEl=document.getElementById("auth-err");
+      if(!errEl) return;
+      errEl.textContent="";
+      if(!login || !password){ errEl.textContent="Wpisz login i hasło."; return; }
+      try{
+        if(authMode==="login"){
+          const user=S.users.find(u=>u.login===login || u.login.toLowerCase()===login.toLowerCase());
+          if(!user || user.passwordHash!==hash(password)){
+            errEl.textContent="Nieprawidłowy login lub hasło.";
+            return;
+          }
+          const flag=S.rankFlags.find(f=>f.rank===user.rank);
+          if(flag && !flag.enabled && user.rank!=="redaktor_naczelny" && user.rank!=="czytelnik"){
+            errEl.textContent="Ta ranga jest obecnie wyłączona.";
+            return;
+          }
+          user.lastLoginAt=Date.now();
+          S.sessionLogin=user.login;
+          save();
+          authOpen=false;
+          toast("Zalogowano jako "+user.login);
+          render();
+        } else {
+          if(login.length<3){ errEl.textContent="Login min. 3 znaki."; return; }
+          if(password.length<4){ errEl.textContent="Hasło min. 4 znaki."; return; }
+          if(login.toLowerCase()===CHIEF_LOGIN.toLowerCase()){ errEl.textContent="Login zastrzeżony."; return; }
+          if(S.users.some(u=>u.login.toLowerCase()===login.toLowerCase())){ errEl.textContent="Login zajęty."; return; }
+          const user={id:uid("u"),login,passwordHash:hash(password),rank:"czytelnik",badges:[],createdAt:Date.now(),lastLoginAt:Date.now()};
+          S.users.push(user);
+          S.sessionLogin=login;
+          save();
+          authOpen=false;
+          toast("Konto utworzone");
+          render();
+        }
+      }catch(err){
+        errEl.textContent="Błąd: "+(err && err.message ? err.message : String(err));
+        console.error(err);
+      }
+    }
+    document.getElementById("auth-form")?.addEventListener("submit", doAuth);
+    document.getElementById("auth-submit")?.addEventListener("click", doAuth);
+  }
+  if(clockOpen){
+    document.getElementById("clock-bg")?.addEventListener("click",e=>{ if(e.target.id==="clock-bg"){clockOpen=false;render();} });
+    document.getElementById("clock-close")?.addEventListener("click",()=>{clockOpen=false;render();});
+  }
+}
+
+function bindPage(){
+  if(route.name==="editor") bindEditor();
+}
+
+function bindEditor(){
+  document.querySelectorAll("[data-etab]").forEach(b=>{
+    b.addEventListener("click",()=>{ editorTab=b.getAttribute("data-etab"); render(); });
+  });
+  if(editorTab==="article") bindArticleForm();
+  if(editorTab==="table") bindLeagueEdit();
+  if(editorTab==="cats") bindCats();
+  if(editorTab==="ranks") bindRanks();
+  if(editorTab==="storage") bindStorage();
+  if(editorTab==="settings") bindSettings();
+}
+
+function bindArticleForm(){
+  const blocksEl=document.getElementById("ea-blocks");
+  function paintBlocks(){
+    blocksEl.innerHTML=eaBlocks.map((b,i)=>`<div class="block-box" data-bi="${i}">
+      <div class="block-tools"><span>${b.type}</span>
+        <button type="button" data-bdel="${i}">usuń</button>
+      </div>
+      ${b.type==="image"
+        ? `<input data-bsrc="${i}" placeholder="URL zdjęcia" value="${b.src&&!b.src.startsWith("data:")?esc(b.src):""}"/>
+           <input type="file" data-bfile="${i}" accept="image/*"/>
+           <input data-bcap="${i}" placeholder="Podpis" value="${esc(b.caption||"")}" style="margin-top:.3rem"/>`
+        : `<textarea data-btext="${i}" rows="4" placeholder="${b.type==="heading"?"Śródtytuł":"Tekst artykułu"}">${esc(b.content)}</textarea>`}
+    </div>`).join("");
+    blocksEl.querySelectorAll("[data-btext]").forEach(t=>{
+      t.addEventListener("input",()=>{ eaBlocks[+t.getAttribute("data-btext")].content=t.value; });
+    });
+    blocksEl.querySelectorAll("[data-bsrc]").forEach(t=>{
+      t.addEventListener("input",()=>{ eaBlocks[+t.getAttribute("data-bsrc")].src=t.value; });
+    });
+    blocksEl.querySelectorAll("[data-bcap]").forEach(t=>{
+      t.addEventListener("input",()=>{ eaBlocks[+t.getAttribute("data-bcap")].caption=t.value; });
+    });
+    blocksEl.querySelectorAll("[data-bdel]").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        const i=+btn.getAttribute("data-bdel");
+        if(eaBlocks.length===1) return;
+        eaBlocks.splice(i,1); paintBlocks();
+      });
+    });
+    blocksEl.querySelectorAll("[data-bfile]").forEach(inp=>{
+      inp.addEventListener("change",()=>{
+        const f=inp.files?.[0]; if(!f) return;
+        if(f.size>400000){ toast("Plik za duży (limit ~400 KB). Lepiej URL."); return; }
+        const r=new FileReader();
+        r.onload=()=>{ eaBlocks[+inp.getAttribute("data-bfile")].src=String(r.result); toast("Zdjęcie wstawione"); };
+        r.readAsDataURL(f);
+      });
+    });
+  }
+  paintBlocks();
+  document.getElementById("ea-add-text")?.addEventListener("click",()=>{ eaBlocks.push({id:uid("blk"),type:"text",content:""}); paintBlocks(); });
+  document.getElementById("ea-add-h")?.addEventListener("click",()=>{ eaBlocks.push({id:uid("blk"),type:"heading",content:""}); paintBlocks(); });
+  document.getElementById("ea-add-img")?.addEventListener("click",()=>{ eaBlocks.push({id:uid("blk"),type:"image",src:"",caption:""}); paintBlocks(); });
+
+  const catSel=document.getElementById("ea-cat");
+  const subSel=document.getElementById("ea-sub");
+  function fillSub(){
+    const cat=S.categories.find(c=>c.slug===catSel.value);
+    subSel.innerHTML=`<option value="">— bez podkategorii —</option>`+(cat?.children||[]).map(s=>`<option value="${s.slug}">${esc(s.name)}</option>`).join("");
+  }
+  fillSub();
+  catSel.addEventListener("change", fillSub);
+
+  document.getElementById("ea-img-file")?.addEventListener("change",e=>{
+    const f=e.target.files?.[0]; if(!f) return;
+    if(f.size>400000){ toast("Plik za duży (~400 KB)."); return; }
+    const r=new FileReader();
+    r.onload=()=>{ document.getElementById("ea-img").value=""; document.getElementById("ea-img").dataset.dataurl=String(r.result); toast("Nagłówek wgrany"); };
+    r.readAsDataURL(f);
+  });
+
+  document.querySelectorAll("[data-preset]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const [t,bg]=b.getAttribute("data-preset").split("|");
+      document.getElementById("ea-tc").value=t;
+      document.getElementById("ea-bg").value=bg;
+    });
+  });
+
+  document.getElementById("ea-publish")?.addEventListener("click",()=>{
+    const u=currentUser();
+    if(!canEdit(u?.rank)){ toast("Brak uprawnień"); return; }
+    const title=document.getElementById("ea-title").value.trim();
+    if(!title){ toast("Podaj tytuł"); return; }
+    const imgEl=document.getElementById("ea-img");
+    const headerImage=imgEl.dataset.dataurl || imgEl.value.trim();
+    const article={
+      id:uid("art"), title,
+      subtitle:document.getElementById("ea-sub").value.trim(),
+      authorLogin:u.login, createdAt:Date.now(), updatedAt:Date.now(),
+      categorySlug:catSel.value,
+      subcategorySlug:subSel.value||null,
+      onHome:document.getElementById("ea-home").checked,
+      featuredInCategory:document.getElementById("ea-feat").checked,
+      status:"published", headerImage,
+      font:document.getElementById("ea-font").value,
+      textColor:document.getElementById("ea-tc").value,
+      bgColor:document.getElementById("ea-bg").value,
+      blocks:eaBlocks.map(b=>({...b})),
+      views:0
+    };
+    S.articles.unshift(article); save();
+    eaBlocks=[{id:uid("blk"),type:"text",content:""}];
+    toast("Opublikowano");
+    goArt(article.id);
+  });
+}
+
+function bindLeagueEdit(){
+  document.querySelectorAll("[data-club-field]").forEach(inp=>{
+    inp.addEventListener("change",()=>{
+      const [id,field]=inp.getAttribute("data-club-field").split(":");
+      const c=S.clubs.find(x=>x.id===id); if(!c) return;
+      c[field]=Number(inp.value)||0; recalc(c); save(); render();
+    });
+  });
+  document.querySelectorAll("[data-club-name]").forEach(inp=>{
+    inp.addEventListener("change",()=>{
+      const c=S.clubs.find(x=>x.id===inp.getAttribute("data-club-name")); if(!c) return;
+      c.name=inp.value; save();
+    });
+  });
+  document.querySelectorAll("[data-form]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const [id,idx]=btn.getAttribute("data-form").split(":");
+      const c=S.clubs.find(x=>x.id===id); if(!c) return;
+      c.form[+idx]=cycleForm(c.form[+idx]||"-"); save(); render();
+    });
+  });
+  document.querySelectorAll("[data-club-move]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const [id,dir]=btn.getAttribute("data-club-move").split(":");
+      const i=S.clubs.findIndex(x=>x.id===id); const j=i+Number(dir);
+      if(i<0||j<0||j>=S.clubs.length) return;
+      const t=S.clubs[i]; S.clubs[i]=S.clubs[j]; S.clubs[j]=t; save(); render();
+    });
+  });
+}
+
+function bindCats(){
+  document.getElementById("cat-add")?.addEventListener("submit",e=>{
+    e.preventDefault();
+    const name=new FormData(e.target).get("name");
+    const n=String(name||"").trim().toUpperCase();
+    const slug=slugify(n);
+    if(!slug){ toast("Zła nazwa"); return; }
+    if(S.categories.some(c=>c.slug===slug)){ toast("Już istnieje"); return; }
+    const prem=S.categories.find(c=>c.slug==="premium");
+    S.categories=S.categories.filter(c=>c.slug!=="premium");
+    S.categories.push({slug,name:n,children:[]});
+    if(prem) S.categories.push(prem);
+    save(); toast("Dodano kategorię"); render();
+  });
+  document.querySelectorAll("[data-del-cat]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const slug=b.getAttribute("data-del-cat");
+      const cat=S.categories.find(c=>c.slug===slug);
+      if(cat?.locked){ toast("Nie można usunąć"); return; }
+      S.categories=S.categories.filter(c=>c.slug!==slug);
+      S.articles=S.articles.map(a=>a.categorySlug===slug?{...a,status:"storage",categorySlug:"wiadomosci",subcategorySlug:null}:a);
+      save(); render();
+    });
+  });
+  document.querySelectorAll("[data-add-sub]").forEach(f=>{
+    f.addEventListener("submit",e=>{
+      e.preventDefault();
+      const parent=f.getAttribute("data-add-sub");
+      const n=String(new FormData(f).get("name")||"").trim().toUpperCase();
+      const slug=slugify(n); if(!slug) return;
+      S.categories=S.categories.map(c=>{
+        if(c.slug!==parent||c.locked) return c;
+        if(c.children.some(s=>s.slug===slug)) return c;
+        return {...c, children:[...c.children,{slug,name:n}]};
+      });
+      save(); render();
+    });
+  });
+  document.querySelectorAll("[data-del-sub]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const [parent,slug]=b.getAttribute("data-del-sub").split(":");
+      S.categories=S.categories.map(c=>c.slug===parent?{...c,children:c.children.filter(s=>s.slug!==slug)}:c);
+      S.articles=S.articles.map(a=>a.categorySlug===parent&&a.subcategorySlug===slug?{...a,subcategorySlug:null}:a);
+      save(); render();
+    });
+  });
+}
+
+function bindRanks(){
+  document.querySelectorAll("[data-toggle-rank]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const rank=b.getAttribute("data-toggle-rank");
+      if(rank==="redaktor_naczelny"||rank==="czytelnik") return;
+      S.rankFlags=S.rankFlags.map(f=>f.rank===rank?{...f,enabled:!f.enabled}:f);
+      save(); render();
+    });
+  });
+  document.querySelectorAll("[data-set-rank]").forEach(sel=>{
+    sel.addEventListener("change",()=>{
+      const id=sel.getAttribute("data-set-rank");
+      const u=S.users.find(x=>x.id===id);
+      if(!u||u.login===CHIEF_LOGIN) return;
+      u.rank=sel.value; save(); toast("Ranga zmieniona");
+    });
+  });
+  document.querySelectorAll("[data-add-badge]").forEach(f=>{
+    f.addEventListener("submit",e=>{
+      e.preventDefault();
+      const id=f.getAttribute("data-add-badge");
+      const fd=new FormData(f);
+      const label=String(fd.get("label")||"").trim();
+      const title=String(fd.get("title")||"").trim();
+      if(!label||!title){ toast("Podaj skrót i opis"); return; }
+      const u=S.users.find(x=>x.id===id); if(!u) return;
+      u.badges.push({id:uid("b"),label,title}); save(); render();
+    });
+  });
+  document.querySelectorAll("[data-del-badge]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const [uid_,bid]=b.getAttribute("data-del-badge").split(":");
+      const u=S.users.find(x=>x.id===uid_); if(!u) return;
+      u.badges=u.badges.filter(x=>x.id!==bid); save(); render();
+    });
+  });
+}
+
+function bindStorage(){
+  document.querySelectorAll("[data-restore]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const a=S.articles.find(x=>x.id===b.getAttribute("data-restore"));
+      if(a){ a.status="published"; a.updatedAt=Date.now(); save(); toast("Przywrócono"); render(); }
+    });
+  });
+  document.querySelectorAll("[data-del-art]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      S.articles=S.articles.filter(x=>x.id!==b.getAttribute("data-del-art"));
+      save(); toast("Usunięto"); render();
+    });
+  });
+}
+
+function bindSettings(){
+  document.getElementById("set-save")?.addEventListener("click",()=>{
+    S.settings.autoDeleteEnabled=document.getElementById("set-autodel").checked;
+    S.settings.autoDeleteDays=Math.max(1, Number(document.getElementById("set-autodel-days").value)||1);
+    S.settings.inactiveAccountsEnabled=document.getElementById("set-inact").checked;
+    S.settings.inactiveAccountDays=Math.max(1, Number(document.getElementById("set-inact-days").value)||1);
+    runMaintenance(); save(); toast("Zapisano ustawienia"); render();
+  });
+  document.querySelectorAll("[data-to-storage]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const a=S.articles.find(x=>x.id===b.getAttribute("data-to-storage"));
+      if(a){ a.status="storage"; save(); toast("W przechowalni"); render(); }
+    });
+  });
+}
+
+/* boot */
+load();
+render();
+setInterval(()=>{
+  const btn=document.getElementById("btn-clock");
+  if(btn && !clockOpen) btn.textContent=clockText();
+}, 1000);
+</script>
+</body>
+</html>
